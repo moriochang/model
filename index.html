@@ -2745,6 +2745,11 @@
         selectedStore = permissions.defaultStore;
         canViewOverviewFlag = permissions.canViewOverview;
 
+        // 依角色隱藏不開放的一般頁面（教育價、CARE 保險）
+        document.querySelectorAll('.nav-btn[data-page="education"], .nav-btn[data-page="care"]').forEach(btn => {
+          btn.style.display = permissions.hiddenPages.includes(btn.dataset.page) ? 'none' : '';
+        });
+
         // 🆕 初始化介面（顯示/隱藏庫存欄位、設定店別選單）
         initializeInventoryUI();
         
@@ -2943,14 +2948,15 @@
       const config = ROLE_CAPABILITIES[role];
       
       if (!config) {
-        // 未登錄在權限名單中：無權限
+        // 未登錄在權限名單中：無權限，只開放產品搜尋（隱藏教育價、CARE 保險）
         // （資料庫端也會一併拒絕，前端只是不要顯示相關 UI）
         return {
           role: 'none',
           canViewInventory: false,
           defaultStore: '75',
           canSwitchStore: false,
-          canViewOverview: false
+          canViewOverview: false,
+          hiddenPages: ['education', 'care']
         };
       }
       
@@ -2959,7 +2965,8 @@
         canViewInventory: config.canViewInventory,
         defaultStore: config.defaultStore,
         canSwitchStore: config.canSwitchStore,
-        canViewOverview: claims.can_view_overview === true
+        canViewOverview: claims.can_view_overview === true,
+        hiddenPages: []
       };
     }
 

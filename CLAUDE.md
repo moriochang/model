@@ -43,6 +43,7 @@ iStore 中區內部使用的 Apple 產品查詢與庫存工具。單一 `index.h
 - 角色來源只有一個：Firebase custom claims（`app_role`），由本機 `set_firebase_claims.js` 設定。
 - `index.html` 的 `ROLE_CAPABILITIES` 只定義「角色能做什麼」，**不放 email 名單**。
 - 角色：`administrator`、`manager`、`store_75`、`store_77`。單店角色鎖定自己店（`canSwitchStore: false`），但仍讀全通路庫存。
+- 沒有角色的人（不在名單上的 @istore.com.tw）只看得到產品搜尋：`getUserPermissions()` 回傳 `hiddenPages` 隱藏教育價、CARE 保險，庫存由資料庫拒絕。
 - 庫存總覽頁：administrator 或 claim `can_view_overview: true`。
 - 新增角色要改兩處：本機 `set_firebase_claims.js` 的名單 + `index.html` 的 `ROLE_CAPABILITIES`（Supabase 用 `store\_%` 比對，通常不用改）。
 - 各頁門市鎖定一律用 `canSwitchStore`／`selectedStore` 判斷，**不要寫死角色名**（例如 `userRole === 'store_75'`），否則新增單店角色時會漏鎖。
