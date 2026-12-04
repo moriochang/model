@@ -1522,6 +1522,28 @@
       box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.15);
     }
 
+    /* CARE 保險：AppleCare+ 表格（抵銷全站 table / th / tbody tr 樣式） */
+    .care-ac-card:hover { transform: none; }
+    .care-ac-wrap { padding: 0 20px 20px; }
+    .care-ac-empty { padding: 30px; text-align: center; color: #64748b; }
+    #careAcTable table { min-width: 0; width: 100%; border-collapse: collapse; font-size: 14px; }
+    #careAcTable th, #careAcTable td { padding: 7px 10px; border-bottom: 1px solid #e5e7eb; font-size: 14px; text-transform: none; letter-spacing: 0; }
+    #careAcTable th { position: static; background: #1c1c1e; color: #fff; font-weight: 600; text-align: left; }
+    #careAcTable th.price, #careAcTable td.price { text-align: right; white-space: nowrap; }
+    #careAcTable tbody tr, #careAcTable tbody tr:nth-child(even), #careAcTable tbody tr:hover { background: transparent; }
+    #careAcTable tr.grp td { font-weight: 700; color: #1f2937; border-bottom: 0; padding-top: 14px; }
+    #careAcTable tr.item td { background: var(--tint); }
+    #careAcTable tr.item.dim td { color: #9ca3af; }
+    #careAcTable td.code { font-family: monospace; white-space: nowrap; }
+    #careAcTable tr.note td { background: #e5e7eb; color: #374151; font-size: 13px; font-weight: 600; }
+    #careAcTable .miss { color: #dc2626; }
+    @media (max-width: 640px) {
+      .care-ac-wrap { padding: 0 8px 12px; }
+      #careAcTable th, #careAcTable td { padding: 6px 5px; font-size: 12px; }
+      #careAcTable .col-part { display: none; }
+      #careAcTable tr.note td { font-size: 12px; }
+    }
+
     .image-placeholder {
       width: 100%;
       height: auto;
@@ -2269,13 +2291,13 @@
           <h2 class="page-title">CARE 保險資訊</h2>
           
           <div class="image-gallery">
-            <div class="image-card">
-              <img src="images/care-insurance.jpg" alt="CARE 保險方案" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-              <div class="image-placeholder" style="display: none;">CARE 保險方案</div>
+            <!-- AppleCare+：料號清單在主程式 CARE_AC_GROUPS，品名與售價即時從 data.csv 帶入 -->
+            <div class="image-card care-ac-card">
               <div class="image-card-content">
                 <div class="image-card-title">AppleCare+ 保險方案</div>
-                <div class="image-card-description">提供意外損壞保護和優先技術支援服務，讓您的 Apple 產品得到全方位保障</div>
+                <div class="image-card-description">品名與售價依產品主檔（data.csv）即時顯示</div>
               </div>
+              <div id="careAcTable" class="care-ac-wrap"><div class="care-ac-empty">載入中...</div></div>
             </div>
 
             <div class="image-card">
@@ -5802,6 +5824,46 @@
     }
 
     // 載入產品資料
+    // CARE 保險頁 AppleCare+ 表格：這裡只放料號與自付額說明，品名、售價從 data.csv 帶入
+    // dim：已停售或不主推，灰字顯示
+    const CARE_AC_GROUPS = [
+      { name: 'Audio', tint: '#dcf3dd', codes: ['0013007618', '0013016810', '0013017823', '0013030145', '0013017822', '0013017825', '0013033139'],
+        notes: ['自付額：AirPods 系列 $900、HomePod $1,300、HomePod mini $500'] },
+      { name: 'Apple Watch', tint: '#fff6c2', codes: ['0013030150', '0013032631', '0013032632'],
+        notes: ['自付額：Ultra 3 整機 $2,500，其他 Watch $2,200'] },
+      { name: 'CPU', tint: '#dbe4f2', codes: ['0013031180', '0013031176', '0013031177', '0013033294', '0013031178', '0013033325', '0013031179', '0013033326', '0013033293', '0013031691', '0013031692', '0013031162', '0013031163'],
+        notes: ['自付額：螢幕、機身 $3,200，其他損害 $9,600', 'Neo 自付額：螢幕、機身 $1,590，其他損害 $4,990'] },
+      { name: 'iPad', tint: '#e8f4fc', codes: ['0013028688', '0013031107', '0013031108', '0013030539', '0013030540', '0013033277'],
+        notes: ['自付額：螢幕、背板 $900，其他損壞 $3,200，Apple Pencil、鍵盤 $900'] },
+      { name: 'iPhone', tint: '#f9d6cf', codes: ['0013031109', '0013030146', '0013030147', '0013030148', '0013030149', '0013032633', '0013032634', '0013032635'],
+        dim: ['0013030148', '0013030149'],
+        notes: ['自付額：螢幕、背板 $900，其他損害 $3,200'] },
+    ];
+
+    function renderCareAcTable() {
+      const box = document.getElementById('careAcTable');
+      if (!box) return;
+      const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const kStyle = columnMapping['manufacture_style'], kName = columnMapping['product_name'], kPrice = columnMapping['Remark'];
+      let h = '<table><thead><tr><th class="col-part">型號</th><th>Code</th><th>品名</th><th class="price">售價</th></tr></thead><tbody>';
+      for (const g of CARE_AC_GROUPS) {
+        h += `<tr class="grp"><td colspan="4">${esc(g.name)}</td></tr>`;
+        for (const code of g.codes) {
+          const row = productDataMap.get(code);
+          const dim = (g.dim || []).includes(code) ? ' dim' : '';
+          if (!row) {
+            h += `<tr class="item${dim}" style="--tint:${g.tint}"><td class="col-part"></td><td class="code">${esc(code)}</td><td class="miss" colspan="2">產品主檔找不到這個料號</td></tr>`;
+            continue;
+          }
+          const part = String(row[kStyle] || '').replace(/[A-Z]{2}\/A$/, '');
+          const n = parseInt(String(row[kPrice] || '').replace(/[^\d]/g, ''), 10);
+          h += `<tr class="item${dim}" style="--tint:${g.tint}"><td class="col-part">${esc(part)}</td><td class="code">${esc(code)}</td><td>${esc(row[kName])}</td><td class="price">${isNaN(n) ? esc(row[kPrice]) : '$' + n.toLocaleString()}</td></tr>`;
+        }
+        for (const t of g.notes) h += `<tr class="note"><td colspan="4">${esc(t)}</td></tr>`;
+      }
+      box.innerHTML = h + '</tbody></table>';
+    }
+
     async function loadDefaultCSV() {
       try {
         hideMessages();
@@ -5839,6 +5901,7 @@
         data = originalData; // 🆕 初始化 data 變數
         renderTable(originalData);
         initializeFilters();
+        renderCareAcTable();
         
       } catch (error) {
         showError('載入資料失敗: ' + error.message);
