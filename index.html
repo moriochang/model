@@ -1536,9 +1536,8 @@
     #careAcTable th.price, #careAcTable td.price { text-align: right; white-space: nowrap; }
     #careAcTable tbody tr, #careAcTable tbody tr:nth-child(even) { background: transparent; }
     /* 分類標題列：左側色條 */
-    #careAcTable tr.grp td { background: #fff; font-weight: 700; font-size: 15px; color: #111827; border-right: 0;
-      padding: 12px 12px 8px; border-left: 0; box-shadow: inset 5px 0 0 var(--accent); padding-left: 16px; }
-    #careAcTable tr.grp td span { font-weight: 500; font-size: 12px; color: #6b7280; margin-left: 8px; }
+    #careAcTable tr.grp td { background: var(--accent); font-weight: 700; font-size: 15px; color: #fff; border-right: 0;
+      padding: 9px 12px 9px 16px; text-shadow: 0 1px 1px rgba(0,0,0,.15); }
     #careAcTable tr.item td { background: var(--tint); transition: filter .15s; }
     #careAcTable tr.item:hover td { filter: brightness(.96); }
     #careAcTable tr.item td.col-part { font-weight: 600; color: #374151; white-space: nowrap; }
@@ -1554,7 +1553,7 @@
       #careAcTable th, #careAcTable td { padding: 7px 6px; font-size: 12px; }
       #careAcTable td.code { font-size: 11px; }
       #careAcTable .col-part { display: none; }
-      #careAcTable tr.grp td { font-size: 14px; padding-left: 12px; }
+      #careAcTable tr.grp td { font-size: 14px; padding: 8px 12px; }
       #careAcTable tr.note td { font-size: 12px; padding-left: 12px; }
     }
 
@@ -5861,7 +5860,7 @@
       const kStyle = columnMapping['manufacture_style'], kName = columnMapping['product_name'], kPrice = columnMapping['Remark'];
       let h = '<table><thead><tr><th class="col-part">型號</th><th>Code</th><th>品名</th><th class="price">售價</th></tr></thead><tbody>';
       for (const g of CARE_AC_GROUPS) {
-        h += `<tr class="grp" style="--accent:${g.accent}"><td colspan="4">${esc(g.name)}<span>${g.codes.length} 項</span></td></tr>`;
+        h += `<tr class="grp" style="--accent:${g.accent}"><td colspan="4">${esc(g.name)}</td></tr>`;
         for (const code of g.codes) {
           const row = productDataMap.get(code);
           const dim = (g.dim || []).includes(code) ? ' dim' : '';
