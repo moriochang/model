@@ -1522,26 +1522,40 @@
       box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.15);
     }
 
-    /* CARE 保險：AppleCare+ 表格（抵銷全站 table / th / tbody tr 樣式） */
+    /* CARE 保險：AppleCare+ 表格（抵銷全站 table / th / td / tbody tr 樣式） */
     .care-ac-card:hover { transform: none; }
     .care-ac-wrap { padding: 0 20px 20px; }
     .care-ac-empty { padding: 30px; text-align: center; color: #64748b; }
-    #careAcTable table { min-width: 0; width: 100%; border-collapse: collapse; font-size: 14px; }
-    #careAcTable th, #careAcTable td { padding: 7px 10px; border-bottom: 1px solid #e5e7eb; font-size: 14px; text-transform: none; letter-spacing: 0; }
-    #careAcTable th { position: static; background: #1c1c1e; color: #fff; font-weight: 600; text-align: left; }
+    #careAcTable table { min-width: 0; width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px;
+      border: 1px solid #d1d5db; border-radius: 12px; overflow: hidden; }
+    #careAcTable th, #careAcTable td { padding: 9px 12px; font-size: 14px; text-transform: none; letter-spacing: 0;
+      border-bottom: 1px solid rgba(0,0,0,.07); border-right: 1px solid rgba(0,0,0,.08); color: #1f2937; font-weight: 400; font-family: inherit; }
+    #careAcTable th:last-child, #careAcTable td:last-child { border-right: 0; }
+    #careAcTable th { position: static; background: #2c2c2e; color: #fff; font-weight: 600; font-size: 13px;
+      border-right-color: rgba(255,255,255,.15); border-bottom: 0; }
     #careAcTable th.price, #careAcTable td.price { text-align: right; white-space: nowrap; }
-    #careAcTable tbody tr, #careAcTable tbody tr:nth-child(even), #careAcTable tbody tr:hover { background: transparent; }
-    #careAcTable tr.grp td { font-weight: 700; color: #1f2937; border-bottom: 0; padding-top: 14px; }
-    #careAcTable tr.item td { background: var(--tint); }
+    #careAcTable tbody tr, #careAcTable tbody tr:nth-child(even) { background: transparent; }
+    /* 分類標題列：左側色條 */
+    #careAcTable tr.grp td { background: #fff; font-weight: 700; font-size: 15px; color: #111827; border-right: 0;
+      padding: 12px 12px 8px; border-left: 0; box-shadow: inset 5px 0 0 var(--accent); padding-left: 16px; }
+    #careAcTable tr.grp td span { font-weight: 500; font-size: 12px; color: #6b7280; margin-left: 8px; }
+    #careAcTable tr.item td { background: var(--tint); transition: filter .15s; }
+    #careAcTable tr.item:hover td { filter: brightness(.96); }
+    #careAcTable tr.item td.col-part { font-weight: 600; color: #374151; white-space: nowrap; }
+    #careAcTable td.code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: #4b5563; white-space: nowrap; }
+    #careAcTable td.price { font-weight: 700; color: #111827; font-variant-numeric: tabular-nums; }
     #careAcTable tr.item.dim td { color: #9ca3af; }
-    #careAcTable td.code { font-family: monospace; white-space: nowrap; }
-    #careAcTable tr.note td { background: #e5e7eb; color: #374151; font-size: 13px; font-weight: 600; }
+    #careAcTable tr.note td { background: #f3f4f6; color: #4b5563; font-size: 13px; font-weight: 500; border-right: 0; padding: 7px 12px 7px 16px; }
+    #careAcTable tr.note td::before { content: 'ⓘ '; color: #9ca3af; }
+    #careAcTable tbody tr:last-child td { border-bottom: 0; }
     #careAcTable .miss { color: #dc2626; }
     @media (max-width: 640px) {
       .care-ac-wrap { padding: 0 8px 12px; }
-      #careAcTable th, #careAcTable td { padding: 6px 5px; font-size: 12px; }
+      #careAcTable th, #careAcTable td { padding: 7px 6px; font-size: 12px; }
+      #careAcTable td.code { font-size: 11px; }
       #careAcTable .col-part { display: none; }
-      #careAcTable tr.note td { font-size: 12px; }
+      #careAcTable tr.grp td { font-size: 14px; padding-left: 12px; }
+      #careAcTable tr.note td { font-size: 12px; padding-left: 12px; }
     }
 
     .image-placeholder {
@@ -5827,15 +5841,15 @@
     // CARE 保險頁 AppleCare+ 表格：這裡只放料號與自付額說明，品名、售價從 data.csv 帶入
     // dim：已停售或不主推，灰字顯示
     const CARE_AC_GROUPS = [
-      { name: 'Audio', tint: '#dcf3dd', codes: ['0013007618', '0013016810', '0013017823', '0013030145', '0013017822', '0013017825', '0013033139'],
+      { name: 'Audio', tint: '#dcf3dd', accent: '#34a853', codes: ['0013007618', '0013016810', '0013017823', '0013030145', '0013017822', '0013017825', '0013033139'],
         notes: ['自付額：AirPods 系列 $900、HomePod $1,300、HomePod mini $500'] },
-      { name: 'Apple Watch', tint: '#fff6c2', codes: ['0013030150', '0013032631', '0013032632'],
+      { name: 'Apple Watch', tint: '#fff6c2', accent: '#e0b000', codes: ['0013030150', '0013032631', '0013032632'],
         notes: ['自付額：Ultra 3 整機 $2,500，其他 Watch $2,200'] },
-      { name: 'CPU', tint: '#dbe4f2', codes: ['0013031180', '0013031176', '0013031177', '0013033294', '0013031178', '0013033325', '0013031179', '0013033326', '0013033293', '0013031691', '0013031692', '0013031162', '0013031163'],
+      { name: 'CPU', tint: '#dbe4f2', accent: '#5b7bb5', codes: ['0013031180', '0013031176', '0013031177', '0013033294', '0013031178', '0013033325', '0013031179', '0013033326', '0013033293', '0013031691', '0013031692', '0013031162', '0013031163'],
         notes: ['自付額：螢幕、機身 $3,200，其他損害 $9,600', 'Neo 自付額：螢幕、機身 $1,590，其他損害 $4,990'] },
-      { name: 'iPad', tint: '#e8f4fc', codes: ['0013028688', '0013031107', '0013031108', '0013030539', '0013030540', '0013033277'],
+      { name: 'iPad', tint: '#e8f4fc', accent: '#4aa3df', codes: ['0013028688', '0013031107', '0013031108', '0013030539', '0013030540', '0013033277'],
         notes: ['自付額：螢幕、背板 $900，其他損壞 $3,200，Apple Pencil、鍵盤 $900'] },
-      { name: 'iPhone', tint: '#f9d6cf', codes: ['0013031109', '0013030146', '0013030147', '0013030148', '0013030149', '0013032633', '0013032634', '0013032635'],
+      { name: 'iPhone', tint: '#f9d6cf', accent: '#e0705c', codes: ['0013031109', '0013030146', '0013030147', '0013030148', '0013030149', '0013032633', '0013032634', '0013032635'],
         dim: ['0013030148', '0013030149'],
         notes: ['自付額：螢幕、背板 $900，其他損害 $3,200'] },
     ];
@@ -5847,7 +5861,7 @@
       const kStyle = columnMapping['manufacture_style'], kName = columnMapping['product_name'], kPrice = columnMapping['Remark'];
       let h = '<table><thead><tr><th class="col-part">型號</th><th>Code</th><th>品名</th><th class="price">售價</th></tr></thead><tbody>';
       for (const g of CARE_AC_GROUPS) {
-        h += `<tr class="grp"><td colspan="4">${esc(g.name)}</td></tr>`;
+        h += `<tr class="grp" style="--accent:${g.accent}"><td colspan="4">${esc(g.name)}<span>${g.codes.length} 項</span></td></tr>`;
         for (const code of g.codes) {
           const row = productDataMap.get(code);
           const dim = (g.dim || []).includes(code) ? ' dim' : '';
