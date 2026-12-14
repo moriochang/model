@@ -4925,7 +4925,7 @@
       updateSortIcons();
       
       data = originalData;
-      renderTable(originalData);
+      renderTable(groupCpuBySpec(originalData));
       updateFilterInfo();
     }
 
@@ -5431,14 +5431,31 @@
       renderSortedTable();
     }
 
+    // CPU 品名去掉顏色（中文字）與尾端型號當規格，同規格依第一次出現的位置排在一起；
+    // data.csv 的 Mac 多半按顏色排（銀16G、銀24G、星光16G…），這樣改成 16G 全部、再 24G 全部。
+    // 其他大分類不動（Apple Watch 錶帶尺寸、配件等會被打亂）
+    function groupCpuBySpec(rows) {
+      const first = new Map();
+      const keys = rows.map((row, i) => {
+        if (row[columnMapping['大分類']] !== 'CPU') return 'row:' + i;
+        let t = String(row[columnMapping['product_name']] || '').trim().split(/\s+/);
+        if (t.length && /^[A-Z0-9]{4,6}$/.test(t[t.length - 1])) t = t.slice(0, -1);
+        return 'cpu:' + t.filter(x => !/[一-鿿]/.test(x)).join(' ');
+      });
+      keys.forEach((k, i) => { if (!first.has(k)) first.set(k, i); });
+      return rows.map((row, i) => ({ row, i, g: first.get(keys[i]) }))
+        .sort((a, b) => a.g - b.g || a.i - b.i)
+        .map(x => x.row);
+    }
+
     // 🆕 依目前排序狀態畫表格（篩選、切門市時也呼叫這個，不會切換排序方向）
     function renderSortedTable() {
       const column = currentSortColumn;
       let dataToSort = [...data];
 
-      // 沒有排序：維持原始順序
+      // 沒有排序：維持原始順序，但 CPU 同規格（不同顏色）排在一起
       if (!column || currentSortOrder === 'none') {
-        renderTable(dataToSort);
+        renderTable(groupCpuBySpec(dataToSort));
         return;
       }
 
