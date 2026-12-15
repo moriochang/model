@@ -2044,6 +2044,10 @@
     .arr-pop { position: fixed; background: #1e293b; color: #fff; padding: 8px 12px; border-radius: 10px; font-size: 13px; pointer-events: none; display: none; z-index: 1000; line-height: 1.5; }
     /* 📱 手機長清單「顯示更多」按鈕 */
     .show-more-btn { width: 100%; padding: 10px; border: 2px solid #cbd5e1; border-radius: 10px; background: #fff; color: #475569; font-size: 14px; font-weight: 600; cursor: pointer; }
+    /* 產品搜尋：電腦版產品名稱固定一行（手機版是卡片，照常換行） */
+    @media (min-width: 641px) {
+      #resultTable td[data-label="產品名稱"] { white-space: nowrap; }
+    }
 
     /* ===================== 📱 手機版（640px 以下）：頁首、搜尋、低庫存、Hotmodel ===================== */
     @media (max-width: 640px) {
