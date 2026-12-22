@@ -3357,7 +3357,7 @@
     // 用固定 5 顆按鈕（Mac/iPad/iPhone/AW/AirPods）取代動態關鍵字抓取
     function classifyCareDevice(productName) {
       const name = productName || '';
-      if (/\bMac\b|MacBook|iMac|\bMB[APN]\b|Mac mini|Mac Studio|Pro Display|Studio Display|Display XDR|Display \(/i.test(name)) return 'Mac';
+      if (/\bMac\b|MacBook|iMac|\bMB[APN](?![A-Za-z])|Mac mini|Mac Studio|Pro Display|Studio Display|Display XDR|Display \(/i.test(name)) return 'Mac';
       if (/ipad/i.test(name)) return 'iPad';
       if (/iphone/i.test(name)) return 'iPhone';
       if (/\bAW\b/.test(name)) return 'AW';
