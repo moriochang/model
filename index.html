@@ -2894,7 +2894,12 @@
     // 🆕 庫存載入失敗時，正在等庫存的頁面要顯示錯誤，不然會一直停在「載入中...」
     let inventoryError = '';                 // 最近一次載入失敗的訊息（成功後清空）
     const inventoryWaitingPages = new Set(); // 正在等庫存的頁面（例：'#lowstockPage'）
+    const inventoryOpenedPages = new Set();  // 已點開過的庫存頁面（重新整理失敗時也要提示）
     function whenInventoryReady(fn, pageSelector) {
+      if (pageSelector && hasInventoryPermission) {
+        inventoryOpenedPages.add(pageSelector);
+        if (inventoryLoaded && inventoryError) showPageInventoryError(pageSelector, inventoryError);
+      }
       if (inventoryLoaded || !hasInventoryPermission) { fn(); return; } // 無權限者直接執行，讓頁面顯示🔒提示
       inventoryReadyCallbacks.push(fn);   // 之後載入成功（例：重新整理）仍會執行
       if (pageSelector) {
@@ -3203,8 +3208,29 @@
       }
     }
 
+    // 關鍵字搜尋：先找整串相同的；一筆都沒有時，才拆成多個詞、每個詞都要出現在品名或分類
+    // （例：「MBA 13 銀」）。拆詞時不比對料號、價格，數字要完整，否則「13」會對到所有 0013 開頭的料號
+    function filterByKeyword(rows, input) {
+      const norm = v => (v || '').toString().toLowerCase().replace(/\s+/g, ' ');
+      const keyword = norm(input).trim();
+      if (!keyword) return rows;
+
+      const exact = rows.filter(row => Object.values(row).some(v => norm(v).includes(keyword)));
+      const words = keyword.split(' ');
+      if (exact.length > 0 || words.length === 1) return exact;
+
+      const tests = words.map(w => {
+        const esc = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return new RegExp((/^[a-z0-9]/.test(w) ? '(?:^|[^a-z0-9])' : '') + esc + (/\d$/.test(w) ? '(?!\\d)' : ''));
+      });
+      return rows.filter(row => {
+        const text = norm(['product_name', '大分類', '中分類', '小分類'].map(k => row[columnMapping[k]] || '').join(' '));
+        return tests.every(t => t.test(text));
+      });
+    }
+
     function applyFilters() {
-      const keyword = document.getElementById('searchInput').value.toLowerCase();
+      const keyword = document.getElementById('searchInput').value;
       const selectedCategory = document.getElementById('categoryFilter').value;
       const selectedSubcategory = document.getElementById('subcategoryFilter').value;
       
@@ -3236,6 +3262,8 @@
           // 如果是 Apple Watch 尺寸（包含 mm）
           if (activeQuickCapacity.includes('mm')) {
             const sizeNum = activeQuickCapacity.replace('mm', '');
+            // Ultra 只有 49mm，Ultra 3 的品名沒寫尺寸
+            if (sizeNum === '49' && row[columnMapping['大分類']] === 'Apple Watch' && /\bAW Ultra\b/i.test(productName)) return true;
             
             // 匹配兩種格式：
             // 1. 44mm（完整格式）
@@ -3274,13 +3302,7 @@
         });
       }
       
-      if (keyword) {
-        filtered = filtered.filter(row =>
-          Object.values(row).some(value =>
-            value && value.toString().toLowerCase().includes(keyword)
-          )
-        );
-      }
+      filtered = filterByKeyword(filtered, keyword);
       
       // 🆕 儲存篩選後的資料到 data（供排序使用）
       data = filtered;
@@ -3387,6 +3409,9 @@
           sizes.add(size + 'mm');
         }
       }
+      
+      // Ultra 只有 49mm，Ultra 3 的品名沒寫尺寸
+      if (sizes.size === 0 && /\bAW Ultra\b/i.test(productName)) sizes.add('49mm');
       
       return sizes;
     }
@@ -3686,6 +3711,7 @@
       } else {
         loadHotmodelData();
       }
+      hotmodelReady = true;
     }
 
     // 渲染機型快速篩選按鈕（依當前大分類）
@@ -3712,6 +3738,17 @@
 
     // 計算缺貨主打商品
     function loadHotmodelData() {
+      // 主打清單沒載到：不能當成「沒有缺貨」，要明確顯示錯誤
+      if (hotmodelReference.length === 0) {
+        currentHotmodelItems = [];
+        document.getElementById('hotmodelCount').textContent = '—';
+        document.getElementById('hotmodelAffectedStores').textContent = '—';
+        document.getElementById('hotmodelEmpty').style.display = 'none';
+        document.querySelector('#hotmodelPage .lowstock-table-wrapper').style.display = 'block';
+        document.getElementById('hotmodelTableBody').innerHTML = `<tr><td colspan="5" class="loading">${HOTMODEL_REF_ERROR}</td></tr>`;
+        return;
+      }
+
       const storeFilter = document.getElementById('hotmodelStoreFilter').value;
       const threshold = parseInt(document.getElementById('hotmodelThreshold').value);
       const hotmodelItems = [];
@@ -4004,6 +4041,8 @@
 
     // ========== 庫存總覽（僅 administrator） ==========
     let activeOverviewCategory = 'CPU';
+    let lowStockReady = false;        // 低庫存已初始化
+    let hotmodelReady = false;        // Hotmodel 已初始化
     let overviewReady = false;        // 庫存總覽已初始化（重新整理庫存後要重畫）
     let hotmodelMatrixReady = false;  // Hotmodel 總覽已初始化
     let overviewExpanded = false; // 🆕 是否展開為 SKU 級檢視
@@ -4645,7 +4684,7 @@
       const { stores, rows } = buildHotmodelMatrix();
 
       if (rows.length === 0) {
-        container.innerHTML = '<div class="loading">無主打商品資料</div>';
+        container.innerHTML = `<div class="loading">${hotmodelReference.length === 0 ? HOTMODEL_REF_ERROR : '無主打商品資料'}</div>`;
         return;
       }
 
@@ -4796,6 +4835,11 @@
         return;
       }
 
+      if (hotmodelReference.length === 0) {
+        container.innerHTML = `<div class="loading">${HOTMODEL_REF_ERROR}</div>`;
+        return;
+      }
+
       const items = [];
       HOT_MODEL_PRESETS.forEach(preset => {
         const matchingSkus = hotmodelReference.filter(r =>
@@ -4941,6 +4985,7 @@
 
     // 🆕 Hotmodel 主打商品功能
     let hotmodelReference = []; // 主打商品清單（從 hotmodel_reference.csv 載入）
+    const HOTMODEL_REF_ERROR = '⚠️ 主打商品清單載入失敗，無法判斷是否缺貨，請重新整理頁面';
     let activeHotmodelCategory = 'all';
     let activeHotmodelPreset = null; // 機型快速篩選
     let currentHotmodelItems = [];
@@ -5059,6 +5104,7 @@
       
       // 載入低庫存資料
       loadLowStockData();
+      lowStockReady = true;
     }
 
     // 🆕 低庫存清單計算（畫面與匯出共用，避免兩邊規則不一致）
@@ -5733,9 +5779,11 @@
 
     // 🆕 庫存載入失敗時的可見提示（避免畫面靜悄悄地壞掉）
     function showInventoryError(message) {
-      // 通知所有正在等庫存的頁面
+      // 之前載入成功過：畫面上還是舊庫存，要講清楚是哪個時間的
+      if (inventoryLoaded) message += `（目前顯示的是 ${formatDataUpdateTime()} 的庫存）`;
+      // 通知所有正在等庫存、以及已經打開過的頁面
       inventoryError = message;
-      inventoryWaitingPages.forEach(sel => showPageInventoryError(sel, message));
+      new Set([...inventoryWaitingPages, ...inventoryOpenedPages]).forEach(sel => showPageInventoryError(sel, message));
       const statusDiv = document.getElementById('inventoryStatus');
       if (!statusDiv) return;
       statusDiv.classList.remove('loaded');
@@ -5783,17 +5831,31 @@
         // 低庫存警報改為點擊時才初始化（避免手機卡頓）
         // initializeLowStockAlert() 移至 nav-btn 點擊事件
         // Hotmodel 同樣延遲到點擊時才初始化
-        loadHotmodelReference(); // 但先在背景載入主打商品清單
+        // 但先在背景載入主打商品清單；之前沒載到、這次補到了，就重畫已打開的頁面
+        const hadReference = hotmodelReference.length > 0;
+        loadHotmodelReference().then(() => {
+          if (hadReference || hotmodelReference.length === 0) return;
+          if (hotmodelReady) loadHotmodelData();
+          if (hotmodelMatrixReady) { renderHotmodelMatrix(); renderRestockSuggestions(); }
+        });
         
         // 顯示庫存狀態
         const statusDiv = document.getElementById('inventoryStatus');
+        // 上次載入失敗時狀態列被換成錯誤訊息，成功後要還原
+        if (statusDiv && !document.getElementById('inventoryUpdateTime')) {
+          statusDiv.style.display = '';
+          statusDiv.innerHTML = '<span>✅ 庫存資料已載入</span> <span id="inventoryUpdateTime"></span>';
+        }
         const updateTimeSpan = document.getElementById('inventoryUpdateTime');
         if (updateTimeSpan) updateTimeSpan.textContent = data.lastUpdate ? `(${data.lastUpdate})` : '';
         inventoryLastUpdate = data.lastUpdate || '';
         if (statusDiv) statusDiv.classList.add('loaded');
 
         // 🆕 標記就緒，執行在載入前就被點開的頁面初始化
-        // 重新整理庫存時：已打開過的兩個總覽頁跟著更新（第一次載入時還沒初始化，不會進來）
+        // 重新整理庫存時：已打開過的庫存頁都跟著更新（第一次載入時還沒初始化，不會進來）
+        if (lowStockReady) loadLowStockData();
+        if (hotmodelReady) loadHotmodelData();
+        if (window.refreshArrivalStock) window.refreshArrivalStock();
         if (overviewReady) {
           renderOverview();
           renderOverviewRestock();
@@ -6229,11 +6291,9 @@
       
       if (lowstockRefresh) {
         lowstockRefresh.addEventListener('click', function() {
-          // 重新載入庫存資料
+          // 重新載入庫存資料（成功後 loadInventory 會重畫所有開過的庫存頁）
           if (window.loadInventory) {
-            window.loadInventory().then(() => {
-              loadLowStockData();
-            });
+            window.loadInventory();
           } else {
             loadLowStockData();
           }
@@ -6310,7 +6370,7 @@
       if (hotmodelRefresh) {
         hotmodelRefresh.addEventListener('click', function() {
           if (window.loadInventory) {
-            window.loadInventory().then(() => loadHotmodelData());
+            window.loadInventory(); // 成功後會重畫所有開過的庫存頁
           } else {
             loadHotmodelData();
           }
@@ -6992,7 +7052,11 @@ window.initializeArrival = async function () {
   state.lobs = new Set(LOB_ORDER);
   const pref = (typeof selectedStore !== 'undefined') ? selectedStore : '75';
   state.store = D.stores.includes(pref) ? pref : (D.stores.includes('75') ? '75' : D.stores[0]);
-  whenInventoryReady(() => { attachStock(); setup(); render(); }, '#arrivalPage');
+  const drawArrival = () => { attachStock(); setup(); render(); };
+  whenInventoryReady(() => {
+    drawArrival();
+    window.refreshArrivalStock = drawArrival;   // 之後重新整理庫存時，由 loadInventory 呼叫
+  }, '#arrivalPage');
 };
   })();
   </script>
